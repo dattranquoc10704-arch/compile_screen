@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Love Programming</title>
+<style>
+  /* Reset & layout */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #0b0f14;
+    color: #e6edf3;
+    font-family: "Fira Code", Consolas, Menlo, monospace;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+  }
+
+  /* Thông báo xoay màn hình (chỉ hiện ở dọc) */
+  #rotateMsg {
+    display: none;
+    text-align: center;
+    padding: 2rem;
+    line-height: 1.6;
+  }
+  #rotateMsg img { width: 180px; opacity: .85; }
+
+  /* Khu vực “code editor” */
+  .editor {
+    width: min(900px, 92vw);
+    height: min(520px, 70vh);
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5);
+    display: grid;
+    grid-template-rows: 42px 1fr 64px;
+    overflow: hidden;
+  }
+  .editor .titlebar{
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 14px; border-bottom: 1px solid #30363d;
+    background: linear-gradient(180deg,#0f141a,#0c1015);
+  }
+  .dot{ width:12px; height:12px; border-radius:50%}
+  .dot.red{background:#ff5f56}.dot.yellow{background:#ffbd2e}.dot.green{background:#27c93f}
+  .filename{ margin-left: 6px; color:#a4b1c0; font-size: 14px}
+
+  #codeArea{
+    padding: 18px 22px 0 22px;
+    font-size: 16px; line-height: 1.7;
+    white-space: pre-wrap; word-break: break-word;
+    overflow: auto;
+  }
+  #typed { color:#e6edf3; }
+  #cursor{
+    display:inline-block; width:10px; height: 20px;
+    background:#cdd9e5; margin-left: 2px; transform: translateY(3px);
+    animation: blink 1s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .actions{
+    border-top: 1px solid #30363d;
+    display:flex; align-items:center; justify-content:center; gap:12px;
+    padding: 10px;
+    background: #0d1117;
+  }
+  button{
+    background:#1f6feb; color:#fff; border:0; border-radius:10px;
+    padding: 12px 18px; font-weight:600; cursor:pointer;
+    transition: transform .06s ease, box-shadow .2s ease, opacity .2s;
+    box-shadow: 0 6px 20px rgba(31,111,235,.25);
+  }
+  button:active{ transform: translateY(1px) }
+
+  /* Overlay kết quả */
+  #overlay{
+    position: fixed; inset: 0;
+    display: none; place-items: center;
+    background: rgba(0,0,0,.55); backdrop-filter: blur(4px);
+    z-index: 50;
+  }
+  .card{
+    width: min(720px, 92vw);
+    background:#0d1117; color:#e6edf3;
+    border: 1px solid #30363d; border-radius: 16px;
+    padding: 20px 20px 8px 20px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .close{
+    position: absolute; right: 18px; top: 12px;
+    background: transparent; border: 0; font-size: 28px; color:#8b949e; cursor: pointer;
+  }
+  .counter{
+    font-size: clamp(18px, 3.2vw, 26px);
+    margin: 8px 0 2px 0; font-weight: 700;
+  }
+  .sub{ color:#8b949e; font-size: 14px; }
+.gif{ width: 180px; margin: 10px auto 4px auto; display:block; border-radius: 10px; }
+  .credit{ font-style: italic; color:#a4b1c0; font-size: 14px; display:block; margin-top: 6px }
+
+  /* Ẩn editor khi cầm dọc -> hiện rotateMsg */
+  @media (orientation: portrait) {
+    .editor{ display:none; }
+    #rotateMsg{ display:block; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- Thông điệp xoay màn hình -->
+  <div id="rotateMsg">
+    <p>Hãy xoay màn hình ngang để bắt đầu chương trình.</p>
+    <img src="https://i.pinimg.com/originals/1f/b8/2f/1fb82fd964c6a7a36b4c93fd786cba64.gif" alt="rotate" />
+  </div>
+
+  <!-- “Trình soạn thảo code” + nút Run -->
+  <div class="editor" role="application" aria-label="Code Editor">
+    <div class="titlebar">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span class="filename">love_programming.cpp</span>
+    </div>
+
+    <div id="codeArea">
+      <span id="typed"></span><span id="cursor"></span>
+    </div>
+
+    <div class="actions">
+      <button id="runBtn">Compile &amp; Run</button>
+    </div>
+  </div>
+
+  <!-- Overlay kết quả -->
+  <div id="overlay" aria-modal="true" role="dialog">
+    <div class="card">
+      <button id="closeBtn" class="close" aria-label="Đóng">&times;</button>
+      <p>Chúng ta đã bên nhau được:</p>
+      <div class="counter"><span id="days">0</span> ngày</div>
+      <div class="counter" id="time">00:00:00</div>
+      <img class="gif" src="https://i.pinimg.com/originals/0c/5e/aa/0c5eaa4715b42f1561c390f5f841c48a.gif" alt="love" />
+      <span class="credit">Love Programming is made by Yanma Gust — remix by you 💙</span>
+      <p class="sub">(bấm dấu &times; để đóng)</p>
+    </div>
+  </div>
+
+  <!-- Nhạc nền (sẽ play sau khi bấm Run để tuân thủ autoplay policy) -->
+  <audio id="bgMusic" src="./style/KhoBau.mp3" loop></audio>
+
+<script>
+/* ====== cấu hình nhanh ====== */
+// Sửa ngày bắt đầu yêu nhau tại đây:
+const startDate = new Date("2023-10-20T00:00:00");  // YYYY-MM-DDTHH:mm:ss
+
+// Nội dung “gõ code”
+const lines = [
+`#include <iostream>`,
+`#include <chrono>`,
+`using namespace std;`,
+``,
+`// Little program for someone special ❤`,
+`long long daysTogether(){`,
+`  // tính số ngày từ startDate tới hiện tại`,
+`  return (long long)((chrono::system_clock::now()`,
+`    - chrono::system_clock::from_time_t(${Math.floor(startDate.getTime()/1000)})).count() /`,
+`    10000000LL / 60 / 60 / 24);`,
+`}`,
+``,
+`int main(){`,
+`  cout << "Compile success!\\n";`,
+`  cout << "Run to see our time together..." << endl;`,
+`  // press the button below ↴`,
+`  return 0;`,
+`}`
+];
+// tốc độ gõ (ms / ký tự)
+const TYPE_INTERVAL = 26;
+
+/* ====== hiệu ứng gõ chữ ====== */
+const typed = document.getElementById("typed");
+const cursor = document.getElementById("cursor");
+const runBtn = document.getElementById("runBtn");
+const bgMusic = document.getElementById("bgMusic");
+
+let codeJoined = lines.join("\n");
+let i = 0;
+let typingTimer = null;
+let finishedTyping = false;
+
+function typeNextChar() {
+  if (i < codeJoined.length) {
+    typed.textContent += codeJoined.charAt(i++);
+    // Auto scroll xuống cuối
+    const ca = document.getElementById("codeArea");
+    ca.scrollTop = ca.scrollHeight;
+    typingTimer = setTimeout(typeNextChar, TYPE_INTERVAL);
+  } else {
+    finishedTyping = true;
+    runBtn.disabled = false;
+    runBtn.style.opacity = 1;
+  }
+}
+
+function startTyping() {
+  if (typingTimer) clearTimeout(typingTimer);
+  i = 0; typed.textContent = ""; finishedTyping = false;
+  runBtn.disabled = true; runBtn.style.opacity = .75;
+  typeNextChar();
+}
+
+/* ====== overlay + đếm thời gian ====== */
+const overlay = document.getElementById("overlay");
+const closeBtn = document.getElementById("closeBtn");
+const daysEl = document.getElementById("days");
+const timeEl = document.getElementById("time");
+let tickTimer = null;
+
+function pad(n){ return n.toString().padStart(2,"0"); }
+
+function updateCounter() {
+  const now = new Date();
+  let diff = now - startDate; // ms
+  if (diff < 0) diff = 0;
+
+  const days = Math.floor(diff / (24*60*60*1000));
+  const hms = diff % (24*60*60*1000);
+  const h = Math.floor(hms / (60*60*1000));
+  const m = Math.floor((hms % (60*60*1000)) / (60*1000));
+  const s = Math.floor((hms % (60*1000)) / 1000);
+
+  daysEl.textContent = days;
+  timeEl.textContent = `${pad(h)}:${pad(m)}:${pad(s)}`;
+}
+
+function openOverlay() {
+  updateCounter();
+  overlay.style.display = "grid";
+  tickTimer = setInterval(updateCounter, 1000);
+}
+
+function closeOverlay() {
+  overlay.style.display = "none";
+  if (tickTimer) clearInterval(tickTimer);
+}
+
+/* ====== sự kiện ====== */
+runBtn.addEventListener("click", async () => {
+  if (!finishedTyping) {
+    // nếu chưa gõ xong thì cho gõ nhanh phần còn lại
+    if (typingTimer) clearTimeout(typingTimer);
+    typed.textContent = codeJoined;
+    finishedTyping = true;
+  }
+  // phát nhạc (nếu file tồn tại)
+  try { await bgMusic.play(); } catch(e) { /* bỏ qua nếu không có file */ }
+  openOverlay();
+});
+
+closeBtn.addEventListener("click", closeOverlay);
+
+// Khởi động: bắt đầu gõ code sau 400ms
+setTimeout(startTyping, 400);
+</script>
+</body>
+</html>
